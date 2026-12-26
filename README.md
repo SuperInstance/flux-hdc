@@ -133,7 +133,7 @@ Rust crate: 0.2.0 (see crates.io), [changelog](CHANGELOG.md).
 
 ## License
 
-Apache 2.0 — No patents reserved.
+MIT
 
 ---
 
