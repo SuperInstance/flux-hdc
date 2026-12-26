@@ -7,22 +7,22 @@
 //! Provides 1024-bit hypervectors, semantic encoding, matching, folding, and provenance tracking.
 
 // Core modules
-pub mod hypervector;
-pub mod operations;
-pub mod folding;
 pub mod encoding;
+pub mod folding;
+pub mod hypervector;
 pub mod matcher;
+pub mod operations;
 pub mod sram;
 pub mod stain;
 
 // Public API re-exports
-pub use hypervector::{FoldedVector, Hypervector};
-pub use operations::{
-    bind, hamming_distance, hamming_similarity, majority_bundle, permute_left, permute_right,
-    OperationError,
-};
-pub use folding::{fold, FoldError};
 pub use encoding::{Encoder, EncodingError};
-pub use matcher::{TUTORConstraintMatcher, MatcherError};
-pub use sram::{SramRecord, SramError};
-pub use stain::{Stainable, StainError};
+pub use folding::{fold, FoldError};
+pub use hypervector::{FoldedVector, Hypervector};
+pub use matcher::{MatcherError, TUTORConstraintMatcher};
+pub use operations::{
+    bind, bind_many, folded_hamming_distance, folded_hamming_similarity, hamming_distance,
+    hamming_similarity, majority_bundle, permute_left, permute_right, OperationError,
+};
+pub use sram::{SramError, SramPayload, SramRecord};
+pub use stain::{StainError, Stainable};

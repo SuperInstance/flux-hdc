@@ -1,0 +1,8 @@
+# Workspace manifest for the flux-hdc repository.
+#
+# The library crate lives in `flux-hdc-rust/`. The CI workflow runs cargo
+# from the repository root, so the root manifest declares a workspace that
+# includes the crate as its only member.
+[workspace]
+members = ["flux-hdc-rust"]
+resolver = "2"

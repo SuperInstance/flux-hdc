@@ -1,6 +1,6 @@
 //! TUTOR-style hyperdimensional constraint matcher.
 
-use crate::{Hypervector, hamming_similarity};
+use crate::{hamming_similarity, majority_bundle, Hypervector, OperationError};
 use thiserror::Error;
 
 /// Error type for matcher operations.
@@ -13,6 +13,9 @@ pub enum MatcherError {
     /// Top-k value is 0.
     #[error("top-k must be greater than 0")]
     InvalidTopK,
+    /// A hypervector operation failed.
+    #[error("hypervector operation failed: {0}")]
+    OperationFailed(#[from] OperationError),
 }
 
 /// TUTOR-style hyperdimensional classifier/matcher.
@@ -27,7 +30,9 @@ impl<K: Clone + PartialEq> TUTORConstraintMatcher<K> {
     /// Create a new empty matcher.
     #[inline]
     pub fn new() -> Self {
-        Self { concepts: Vec::new() }
+        Self {
+            concepts: Vec::new(),
+        }
     }
 
     /// Add or update a concept with a pre-bundled hypervector.
@@ -67,7 +72,11 @@ impl<K: Clone + PartialEq> TUTORConstraintMatcher<K> {
 
     /// Query the matcher for the top-k most similar concepts.
     /// Returns a vector of (concept_id, similarity) sorted by similarity descending.
-    pub fn query(&self, query_hv: &Hypervector, top_k: usize) -> Result<Vec<(K, f64)>, MatcherError> {
+    pub fn query(
+        &self,
+        query_hv: &Hypervector,
+        top_k: usize,
+    ) -> Result<Vec<(K, f64)>, MatcherError> {
         if self.concepts.is_empty() {
             return Err(MatcherError::NoConcepts);
         }
@@ -76,7 +85,8 @@ impl<K: Clone + PartialEq> TUTORConstraintMatcher<K> {
         }
 
         // Calculate similarities
-        let mut scores: Vec<(K, f64)> = self.concepts
+        let mut scores: Vec<(K, f64)> = self
+            .concepts
             .iter()
             .map(|(id, hv)| (id.clone(), hamming_similarity(query_hv, hv)))
             .collect();
@@ -100,6 +110,3 @@ impl<K: Clone + PartialEq> TUTORConstraintMatcher<K> {
         self.concepts.is_empty()
     }
 }
-
-// Import for majority_bundle used in add_example
-use crate::majority_bundle;

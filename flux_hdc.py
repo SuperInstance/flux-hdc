@@ -91,7 +91,7 @@ _TYPE_KEYS = {}
 
 def _get_log_thresholds():
     global _LOG_THRESHOLDS
-    if _LOG_THRESHOLD is None:
+    if _LOG_THRESHOLDS is None:
         _LOG_THRESHOLDS = _generate_log_thresholds(D // 2, seed=42)
     return _LOG_THRESHOLDS
 
@@ -134,6 +134,9 @@ def generate_bipolar_hypervector(seed_val, dim=D):
 # ============================================================================
 
 def xor_bind(a, b):
+    """Bind two vectors with XOR. Raises ValueError on a length mismatch."""
+    if len(a) != len(b):
+        raise ValueError(f"Cannot bind vectors of different lengths: {len(a)} != {len(b)}")
     return [x ^ y for x, y in zip(a, b)]
 
 def majority_bundle(vectors):
@@ -149,6 +152,9 @@ def majority_bundle(vectors):
     return result
 
 def bipolar_bundle(vectors):
+    """Bundle bipolar vectors by summing them. Returns None for empty input."""
+    if not vectors:
+        return None
     dim = len(vectors[0])
     result = [0] * dim
     for v in vectors:
@@ -160,9 +166,15 @@ def permute(vector, shift=1):
     return vector[shift:] + vector[:shift]
 
 def hamming_distance(a, b):
+    """Number of differing bits. Raises ValueError on a length mismatch."""
+    if len(a) != len(b):
+        raise ValueError(f"Cannot compare vectors of different lengths: {len(a)} != {len(b)}")
     return sum(x ^ y for x, y in zip(a, b))
 
 def hamming_similarity(a, b):
+    """Fraction of agreeing bits. Raises ValueError on a length mismatch."""
+    if not a:
+        raise ValueError("Cannot compute similarity of an empty vector")
     return 1.0 - hamming_distance(a, b) / len(a)
 
 # ============================================================================
@@ -323,10 +335,17 @@ def _encode_exact(value):
 # ============================================================================
 
 def fold_vector(vector, target_bits=128):
+    # XOR-fold a vector down to exactly `target_bits` bits.
+    #
+    # Folding halves the vector repeatedly; if the halving undershoots the
+    # target the result is padded with zeros so that the returned vector always
+    # has exactly `target_bits` entries.
     v = list(vector)
     while len(v) > target_bits:
         half = len(v) // 2
         v = [v[i] ^ v[i + half] for i in range(half)]
+    if len(v) < target_bits:
+        v = v + [0] * (target_bits - len(v))
     return v
 
 def pack_to_uint64(vector):
@@ -669,16 +688,6 @@ def benchmark():
     
     print(f"  Header: {header_path}")
     print(f"  Verilog: {vhex_path}")
-
-
-# Fix the typo in the getter
-_LOG_THRESHOLD = None
-
-def _get_log_thresholds():
-    global _LOG_THRESHOLD
-    if _LOG_THRESHOLD is None:
-        _LOG_THRESHOLD = _generate_log_thresholds(D // 2, seed=42)
-    return _LOG_THRESHOLD
 
 
 if __name__ == '__main__':
