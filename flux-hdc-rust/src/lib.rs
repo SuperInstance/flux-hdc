@@ -2,7 +2,7 @@
 #![deny(unsafe_code)]
 #![deny(missing_docs)]
 
-//! Hyperdimensional Constraint Matching (HDC) library for no_std and std environments.
+//! Hyperdimensional Constraint Matching (HDC) library. It needs `std`.
 //!
 //! Provides 1024-bit hypervectors, semantic encoding, matching, folding, and provenance tracking.
 

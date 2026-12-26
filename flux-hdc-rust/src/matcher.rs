@@ -18,12 +18,30 @@ pub enum MatcherError {
     OperationFailed(#[from] OperationError),
 }
 
+fn bit_counts(hv: &Hypervector) -> Vec<u64> {
+    (0..Hypervector::BITS)
+        .map(|b| hv.0[b / 64] >> (b % 64) & 1)
+        .collect()
+}
+
+/// A fixed pseudo-random word (SplitMix64) that decides tied bits, so that ties
+/// fall to one and to zero about equally often.
+fn tie_word(i: usize) -> u64 {
+    let mut z = (i as u64 + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
 /// TUTOR-style hyperdimensional classifier/matcher.
 /// Stores concepts as hypervectors (bundles of training examples) and matches queries
 /// using Hamming similarity.
 #[derive(Debug, Clone, Default)]
 pub struct TUTORConstraintMatcher<K: Clone + PartialEq> {
     concepts: Vec<(K, Hypervector)>,
+    /// For concepts built from examples: how many examples had each bit set,
+    /// and the number of examples. Same order as `concepts`.
+    counts: Vec<Option<(Vec<u64>, u64)>>,
 }
 
 impl<K: Clone + PartialEq> TUTORConstraintMatcher<K> {
@@ -32,6 +50,7 @@ impl<K: Clone + PartialEq> TUTORConstraintMatcher<K> {
     pub fn new() -> Self {
         Self {
             concepts: Vec::new(),
+            counts: Vec::new(),
         }
     }
 
@@ -41,23 +60,48 @@ impl<K: Clone + PartialEq> TUTORConstraintMatcher<K> {
         if let Some((_, existing_hv)) = self.concepts.iter_mut().find(|(cid, _)| cid == &id) {
             *existing_hv = hv;
         } else {
-            self.concepts.push((id, hv));
+            self.concepts.push((id.clone(), hv));
+            self.counts.push(None);
+            return;
         }
+        if let Some(i) = self.position(&id) {
+            self.counts[i] = None;
+        }
+    }
+
+    fn position(&self, id: &K) -> Option<usize> {
+        self.concepts.iter().position(|(cid, _)| cid == id)
     }
 
     /// Add an example to an existing concept (or create a new concept).
     /// Updates the concept's hypervector to be the majority bundle of all existing examples
     /// and the new example.
     pub fn add_example(&mut self, id: K, example_hv: Hypervector) {
-        if let Some((_, existing_hv)) = self.concepts.iter_mut().find(|(cid, _)| cid == &id) {
-            // Bundle existing concept (1 example) with new example
-            *existing_hv = match majority_bundle(&[*existing_hv, example_hv]) {
-                Ok(hv) => hv,
-                Err(_) => example_hv,
-            };
-        } else {
-            self.concepts.push((id, example_hv));
+        let i = match self.position(&id) {
+            Some(i) => i,
+            None => {
+                self.concepts.push((id, example_hv));
+                self.counts.push(None);
+                let i = self.concepts.len() - 1;
+                self.counts[i] = Some((bit_counts(&example_hv), 1));
+                return;
+            }
+        };
+        // a concept set with `add_concept` counts as one example
+        let first = self.concepts[i].1;
+        let (counts, n) = self.counts[i].get_or_insert_with(|| (bit_counts(&first), 1));
+        for (c, b) in counts.iter_mut().zip(bit_counts(&example_hv)) {
+            *c += b;
         }
+        *n += 1;
+        let mut words = [0u64; Hypervector::LEN];
+        for (bit, &c) in counts.iter().enumerate() {
+            let tie = 2 * c == *n && tie_word(bit / 64) >> (bit % 64) & 1 == 1;
+            if 2 * c > *n || tie {
+                words[bit / 64] |= 1 << (bit % 64);
+            }
+        }
+        self.concepts[i].1 = Hypervector::new(words);
     }
 
     /// Bundle all stored concepts into a single hypervector.
