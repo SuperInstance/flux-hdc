@@ -5,7 +5,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
 description = "Hyperdimensional Constraint Matching Library for no_std and std environments"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 keywords = ["hdc", "hyperdimensional", "constraint-matching", "no_std"]
 categories = ["algorithms", "embedded", "no-std"]
 
