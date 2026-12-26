@@ -45,16 +45,20 @@ impl Hypervector {
         &mut self.0
     }
 
-    /// View the hypervector as a byte slice.
+    /// Number of bytes in the hypervector's byte representation.
+    pub const BYTE_LEN: usize = 128;
+
+    /// Native-endian byte representation of the hypervector.
+    ///
+    /// The bytes are returned by value so that no `unsafe` pointer casts are
+    /// needed to view the hypervector as raw bytes.
     #[inline]
-    pub const fn as_bytes(&self) -> &[u8] {
-        // SAFETY: Hypervector is a transparent wrapper around [u64;16], which is valid for byte reads
-        unsafe {
-            core::slice::from_raw_parts(
-                self.0.as_ptr() as *const u8,
-                core::mem::size_of::<Self>(),
-            )
+    pub fn to_bytes(&self) -> [u8; Self::BYTE_LEN] {
+        let mut out = [0u8; Self::BYTE_LEN];
+        for (i, &word) in self.0.iter().enumerate() {
+            out[i * 8..(i + 1) * 8].copy_from_slice(&word.to_ne_bytes());
         }
+        out
     }
 }
 

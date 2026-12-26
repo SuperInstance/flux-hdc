@@ -18,7 +18,7 @@ pub enum OperationError {
 /// Bind two hypervectors using XOR (associative, commutative, invertible).
 #[inline]
 pub fn bind(a: Hypervector, b: Hypervector) -> Hypervector {
-    Hypervector(a.0.zip(b.0).map(|(x, y)| x ^ y))
+    Hypervector(core::array::from_fn(|i| a.0[i] ^ b.0[i]))
 }
 
 /// Bind multiple hypervectors (left-associative XOR).
@@ -27,7 +27,7 @@ pub fn bind_many(hvs: &[Hypervector]) -> Result<Hypervector, OperationError> {
     if hvs.is_empty() {
         return Err(OperationError::EmptyInput);
     }
-    Ok(hvs.iter().copied().fold(Hypervector::default(), |acc, hv| bind(acc, hv)))
+    Ok(hvs.iter().copied().fold(Hypervector::default(), bind))
 }
 
 /// Majority bundle of hypervectors (bit-wise majority vote).
@@ -42,9 +42,9 @@ pub fn majority_bundle(hvs: &[Hypervector]) -> Result<Hypervector, OperationErro
 
     for hv in hvs {
         for (i, &word) in hv.as_u64_array().iter().enumerate() {
-            for bit in 0..64 {
+            for (bit, count) in counts[i].iter_mut().enumerate() {
                 if (word >> bit) & 1 != 0 {
-                    counts[i][bit] += 1;
+                    *count += 1;
                 }
             }
         }
@@ -63,6 +63,11 @@ pub fn majority_bundle(hvs: &[Hypervector]) -> Result<Hypervector, OperationErro
 }
 
 /// Cyclically permute a hypervector left by `k` bits.
+///
+/// The bit at position `p` of the result is the bit at position
+/// `(p + BITS - k) % BITS` of the input, i.e. the bit string is rotated
+/// towards the most significant end. Shifts larger than the vector length are
+/// reduced modulo the vector length, so any `k` is valid.
 #[inline]
 pub fn permute_left(hv: Hypervector, k: usize) -> Result<Hypervector, OperationError> {
     let k = k % Hypervector::BITS;
@@ -71,19 +76,27 @@ pub fn permute_left(hv: Hypervector, k: usize) -> Result<Hypervector, OperationE
     }
     let word_shift = k / 64;
     let bit_shift = k % 64;
-    let bit_shift_inv = 64 - bit_shift;
 
     let mut result = [0u64; 16];
-    for i in 0..16 {
-        let prev_word_idx = (i + 16 - word_shift - 1) % 16;
-        let curr_word_idx = (i + 16 - word_shift) % 16;
-        result[i] = (hv.0[prev_word_idx] << bit_shift) | (hv.0[curr_word_idx] >> bit_shift_inv);
+    for (i, out) in result.iter_mut().enumerate() {
+        // Word that contributes the high bits of the result word.
+        let hi_idx = (i + 16 - word_shift) % 16;
+        if bit_shift == 0 {
+            *out = hv.0[hi_idx];
+        } else {
+            // Word that contributes the low bits of the result word.
+            let lo_idx = (i + 16 - word_shift - 1) % 16;
+            *out = (hv.0[hi_idx] << bit_shift) | (hv.0[lo_idx] >> (64 - bit_shift));
+        }
     }
 
     Ok(Hypervector(result))
 }
 
 /// Cyclically permute a hypervector right by `k` bits.
+///
+/// This is the inverse of [`permute_left`]: the bit at position `p` of the
+/// result is the bit at position `(p + k) % BITS` of the input.
 #[inline]
 pub fn permute_right(hv: Hypervector, k: usize) -> Result<Hypervector, OperationError> {
     permute_left(hv, Hypervector::BITS - (k % Hypervector::BITS))

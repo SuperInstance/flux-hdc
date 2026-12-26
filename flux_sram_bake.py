@@ -216,7 +216,13 @@ def parse_guard_file(filepath):
             elif ' in domain ' in line:
                 parts = line.split(' in domain ')
                 name = parts[0].strip()
-                mask = int(parts[1].strip(), 16)
+                mask_text = parts[1].strip()
+                try:
+                    # Accepts decimal (63), 0x-prefixed (0x3F) and 0b/0o forms.
+                    mask = int(mask_text, 0)
+                except ValueError:
+                    # Bare hexadecimal without a 0x prefix, e.g. "3F".
+                    mask = int(mask_text, 16)
                 constraints.append({
                     'type': 'domain',
                     'name': name,
