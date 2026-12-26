@@ -37,8 +37,8 @@ pub fn majority_bundle(hvs: &[Hypervector]) -> Result<Hypervector, OperationErro
     if n == 0 {
         return Err(OperationError::EmptyInput);
     }
-    let threshold = (n / 2) as u16;
-    let mut counts = [[0u16; 64]; 16]; // [u64_idx][bit_idx]
+    let threshold = (n / 2) as u64;
+    let mut counts = [[0u64; 64]; 16]; // [u64_idx][bit_idx]
 
     for hv in hvs {
         for (i, &word) in hv.as_u64_array().iter().enumerate() {

@@ -148,7 +148,11 @@ impl<const NUM_T: usize, const NUM_C: usize, const NUM_S: usize> Encoder<NUM_T, 
         if a < 0.0 || b > MAX_THRESHOLD {
             return Err(EncodingError::OutOfRange);
         }
-        if a >= b {
+        // no levels to encode with
+        if NUM_C == 0 || NUM_S == 0 {
+            return Err(EncodingError::NoMatchingThresholds);
+        }
+        if a.partial_cmp(&b) != Some(core::cmp::Ordering::Less) {
             return Err(EncodingError::InvalidBounds(a, b));
         }
 
