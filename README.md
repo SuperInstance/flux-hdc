@@ -1,6 +1,6 @@
 # FLUX HDC — Hyperdimensional Computing for Semantic Constraint Matching
 
-1024-bit hypervectors for semantic constraint similarity. XOR bind, majority bundle, 3-layer multi-scale encoding. FPGA Verilog judge. AVX-512 VPOPCNTDQ batch matching. 5 proven theorems.
+1024-bit hypervectors for range-constraint similarity in the Rust crate (flux-hdc-rust/, published as flux-hdc). This repository also holds Python, C/AVX-512 and SRAM-bake experiments; their figures do not describe the Rust crate. The crate README is the textbook treatment with measured numbers.
 
 ## What It Does
 
@@ -9,36 +9,29 @@ FLUX HDC encodes constraint specifications as high-dimensional binary vectors (h
 - **Semantic constraint search** — find similar constraints across large codebases
 - **Constraint clustering** — group related constraints by structural similarity
 - **Anomaly detection** — flag constraints that deviate from known-safe patterns
-- **FPGA edge matching** — 128-bit folded hypervectors on hardware (0.003 delta)
+- **Folded matching** — 128-bit folded hypervectors as a coarse pre-filter (distortion measured in crate README)
 
-## Key Results
+## Key Results (Rust crate, measured 2026-12-27, seed 42)
 
 | Operation | Performance |
 |-----------|-------------|
-| Similarity: `range(0,100)` vs `range(0,99)` | **0.982** |
-| Similarity: `range(0,100)` vs `range(50,150)` | **0.512** |
-| Bit-folding 1024→128 delta | **0.003** |
-| Holographic bundle similarity | **0.63** |
-| C baseline comparisons/sec | **5.5B/s** |
+| Similarity: range(0,100) vs range(0,99) | 0.9805 |
+| Similarity: range(0,100) vs range(0,50) | 0.4922 |
+| Bit-folding 1024->128 similarity change, mean over 200 seeds | 0.118 (not 0.003 as previously claimed) |
+
+range(50,150) is outside the encoder domain [0,100] and is refused.
+Earlier claims (5 proven theorems, 0.003 folding delta, 5.5B
+comparisons/sec, FPGA figures) are withdrawn for the Rust crate:
+they were not established by measurements in this repository.
 
 ## Architecture
 
-### 3-Layer Multi-Scale Encoding
+### 3-Layer Encoding (Rust crate)
 
-```
-Constraint: range(0, 100)
-    │
-    ▼ Layer 1: Threshold Occupation (512 bits)
-    │   Bit[i] = 1 if value threshold crosses 2^i
-    │
-    ▼ Layer 2: Center Levels (256 bits)
-    │   Encode center = (lo + hi) / 2 into level hypervectors
-    │
-    ▼ Layer 3: Span Levels (256 bits)
-        Encode span = (hi - lo) into level hypervectors
-    │
-    ▼ Concatenate → 1024-bit Hypervector
-```
+Three full 1024-bit layers XOR-bound together (not concatenated
+segments): (1) majority bundle of log-uniform threshold hypervectors
+inside the range, (2) centre level vector, (3) span level vector.
+See flux-hdc-rust/README.md for the exact construction.
 
 ### Operations
 
@@ -47,13 +40,13 @@ Constraint: range(0, 100)
 - **Permute** — Shift positions for positional encoding
 - **Hamming Similarity** — `1 - (popcount(A ⊕ B) / D)`
 
-## 5 Design Claims
+## Design claims (unproven)
 
 These are the ideas behind the design. This repository does not contain proofs of them.
 
 
 1. **Constraint-HV Isomorphism** — The mapping from constraint space to hypervector space preserves partial order
-2. **Bit-Fold Preservation** — 1024→128 bit folding preserves similarity within ε = 0.003
+2. **Bit-Fold Preservation** — withdrawn: measured mean similarity change 0.118 on near-identical ranges (crate README)
 3. **Holographic Retrieval** — Bundled hypervectors can be decoded with >63% accuracy
 4. **POPCNT Optimality** — VPOPCNTDQ is the optimal instruction for Hamming distance on x86-512
 5. **TUTOR Lineage** — PLATO TUTOR's bit-vector Hamming distance is the historical precursor
@@ -72,8 +65,8 @@ hv2 = hdc.encode_range("temp", 0, 99)
 hv3 = hdc.encode_range("pressure", 50, 150)
 
 # Compare similarity
-print(hdc.similarity(hv1, hv2))  # 0.982 — nearly identical
-print(hdc.similarity(hv1, hv3))  # 0.512 — different domain
+print(hdc.similarity(hv1, hv2))  # nearly identical (Python figures differ from Rust crate)
+print(hdc.similarity(hv1, hv3))
 ```
 
 ### SRAM Bake Pipeline (`flux_sram_bake.py`)
@@ -118,7 +111,7 @@ AXI4-Lite Verilog module with 128-bit XOR-fold comparison, BRAM storage, 250MHz 
 | `flux_sram_bake.py` | Constraint → hypervector → fold → SRAM binary pipeline |
 | `flux_hdc_avx512.h` | AVX-512 VPOPCNTDQ header for batch matching |
 | `flux_hdc_avx512.c` | AVX-512 implementation (9KB) |
-| `flux-hdc-rust/` | Rust crate (WIP — 9 source files) |
+| `flux-hdc-rust/` | Rust crate (published as flux-hdc) |
 | `examples/` | Sample .guard constraint files |
 
 ## References

@@ -1,15 +1,16 @@
 # Cargo.toml
 [package]
 name = "flux-hdc"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 rust-version = "1.75"
 description = "Hyperdimensional Constraint Matching Library (needs std)"
 license = "MIT"
 repository = "https://github.com/SuperInstance/flux-hdc"
 readme = "README.md"
+documentation = "https://docs.rs/flux-hdc"
 keywords = ["hdc", "hyperdimensional", "constraint-matching"]
-categories = ["algorithms", "embedded"]
+categories = ["algorithms", "mathematics"]
 
 [features]
 default = ["std"]

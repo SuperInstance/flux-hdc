@@ -6,6 +6,10 @@
 //!
 //! Provides 1024-bit hypervectors, semantic encoding, matching, folding, and provenance tracking.
 
+#[doc = include_str!("../README.md")]
+#[cfg(doctest)]
+pub struct ReadmeDoctests;
+
 // Core modules
 pub mod encoding;
 pub mod folding;

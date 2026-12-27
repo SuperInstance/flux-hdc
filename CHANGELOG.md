@@ -1,5 +1,9 @@
 # Changelog (Rust crate)
 
+## 0.2.1
+
+- Textbook crate README with measured numbers: folding distortion is ~0.118 mean on near-identical ranges, not 0.003; encoder layers are XOR-bound, not concatenated. No API or behaviour change; invariant tests and proving-ground example added.
+
 ## 0.2.0
 
 - No `unsafe` code. In 0.1.0 `SramRecord::from_bytes` could produce invalid values from safe code.
